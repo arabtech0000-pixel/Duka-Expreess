@@ -18,6 +18,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Arrange the files into folders
+        run: |
+          mkdir -p www assets
+          cp index.html firebase-bridge.js firebase-config.js www/
+          cp icon-only.png assets/
+          ls -R www assets
       - run: npm install
       - name: Create the Android project from www/
         run: npx cap add android
