@@ -27,9 +27,36 @@ jobs:
       - run: npm install
       - name: Create the Android project from www/
         run: npx cap add android
-      - name: Generate app icons from assets/icon-only.png
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#ffffff'
-        continue-on-error: true
+      - name: Install Pillow (image library)
+        run: pip install pillow
+      - name: Put the Duka Express icon into the Android app
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import os
+          src = Image.open('assets/icon-only.png').convert('RGBA')
+          base = 'android/app/src/main/res'
+          for d, px in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
+              out = f'{base}/mipmap-{d}'
+              os.makedirs(out, exist_ok=True)
+              ic = src.resize((px, px), Image.LANCZOS)
+              ic.convert('RGB').save(f'{out}/ic_launcher.png')
+              mask = Image.new('L', (px * 4, px * 4), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, px * 4 - 1, px * 4 - 1), fill=255)
+              mask = mask.resize((px, px), Image.LANCZOS)
+              rd = Image.new('RGBA', (px, px), (0, 0, 0, 0))
+              rd.paste(ic, (0, 0), mask)
+              rd.save(f'{out}/ic_launcher_round.png')
+              fg = int(px * 108 / 48)
+              canvas = Image.new('RGBA', (fg, fg), (255, 255, 255, 0))
+              inner = int(fg * 0.62)
+              c = src.resize((inner, inner), Image.LANCZOS)
+              canvas.paste(c, ((fg - inner) // 2, (fg - inner) // 2), c)
+              canvas.save(f'{out}/ic_launcher_foreground.png')
+          os.makedirs(f'{base}/values', exist_ok=True)
+          open(f'{base}/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n')
+          print('Icons written:', sorted(os.listdir(base)))
+          PY
       - run: npx cap sync android
       - name: Build the APK
         run: |
@@ -42,4 +69,3 @@ jobs:
           name: duka-express-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
-          
