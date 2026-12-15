@@ -54,7 +54,15 @@ jobs:
               canvas.paste(c, ((fg - inner) // 2, (fg - inner) // 2), c)
               canvas.save(f'{out}/ic_launcher_foreground.png')
           os.makedirs(f'{base}/values', exist_ok=True)
-          open(f'{base}/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n')
+          open(f'{base}/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#000000</color>\n</resources>\n')
+          import glob
+          for f in glob.glob(f'{base}/drawable*/splash.png'):
+              sz = Image.open(f).size
+              cv = Image.new('RGB', sz, (0, 0, 0))
+              w = int(min(sz) * 0.42)
+              lg = src.resize((w, w), Image.LANCZOS).convert('RGB')
+              cv.paste(lg, ((sz[0] - w) // 2, (sz[1] - w) // 2))
+              cv.save(f)
           print('Icons written:', sorted(os.listdir(base)))
           PY
       - run: npx cap sync android
