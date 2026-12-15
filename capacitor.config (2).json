@@ -1,0 +1,6 @@
+{
+  "appId": "com.dukaexpress.app",
+  "appName": "Duka Express",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
